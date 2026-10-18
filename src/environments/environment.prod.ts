@@ -1,5 +1,6 @@
 export const environment = {
   production: true,
+  useFirebaseEmulators: false,
   firebase: {
     apiKey: "AIzaSyCfN6F6doD-gxq2tgmx2Pz-an9M5ISUZqI",
     authDomain: "kanbanmob.firebaseapp.com",
