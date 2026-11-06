@@ -24,6 +24,8 @@ h1, h2, h3, p { margin-top: 0; }
 .button:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 6px 16px #6152d42a; }
 .button:disabled { cursor: not-allowed; opacity: .55; }
 .primary { background: #6959d5; color: white; }
+.secondary { border: 1px solid #e6e8ee; background: white; color: #6252cf; }
+.danger { background: #c14646; color: white; }
 .layout { display: grid; grid-template-columns: 265px minmax(0,1fr); gap: 28px; align-items: start; }
 .board-sidebar, .create-board, .kanban-column, .empty-state { border: 1px solid #e8eaf0; border-radius: 15px; background: white; box-shadow: 0 5px 20px #26334a08; }
 .board-sidebar { padding: 18px 12px; }
@@ -39,6 +41,9 @@ h1, h2, h3, p { margin-top: 0; }
 .permission-chip { display: inline-block; padding: 5px 8px; border-radius: 99px; background: #eef8f2; color: #34865c; font-size: 9px; font-weight: 700; white-space: nowrap; }
 .permission-chip.viewer { background: #eff4ff; color: #5273b8; }
 .board-heading { display: flex; justify-content: space-between; margin: 4px 0 22px; }
+.board-metadata { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 9px; }
+.board-metadata small { overflow-wrap: anywhere; }
+.edit-board-actions { display: flex; gap: 8px; }
 .title-line { gap: 12px; margin-bottom: 7px; }
 .title-line h2 { margin: 0; font-size: 24px; letter-spacing: -.035em; }
 .board-heading p { margin: 0 0 8px; color: #788394; font-size: 13px; }

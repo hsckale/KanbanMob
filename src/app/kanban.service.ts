@@ -1,6 +1,6 @@
 import { Injectable, NgZone } from '@angular/core';
 import { Auth, User, createUserWithEmailAndPassword, onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'firebase/auth';
-import { Firestore, addDoc, collection, doc, onSnapshot, query, updateDoc, where } from 'firebase/firestore';
+import { Firestore, addDoc, collection, doc, onSnapshot, query, updateDoc, where, writeBatch } from 'firebase/firestore';
 import { Observable } from 'rxjs';
 import { firebaseAuth, firebaseDb } from './firebase';
 
@@ -23,6 +23,8 @@ export interface KanbanBoard {
   permission: BoardPermission;
   tasks: KanbanTask[];
   updatedAt: number;
+  updatedById: string;
+  updatedByEmail: string;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -83,6 +85,8 @@ export class KanbanService {
               permission: permission as BoardPermission,
               tasks: Array.isArray(data['tasks']) ? (data['tasks'] as KanbanTask[]) : [],
               updatedAt: Number(data['updatedAt'] ?? 0),
+              updatedById: String(data['updatedById'] ?? ''),
+              updatedByEmail: String(data['updatedByEmail'] ?? ''),
             };
           })
           .filter((board) => board.permission);
@@ -108,12 +112,56 @@ export class KanbanService {
       memberIds: [user.uid],
       tasks: [],
       updatedAt: Date.now(),
+      updatedById: user.uid,
+      updatedByEmail: user.email ?? '',
     });
   }
 
-  async saveTasks(board: KanbanBoard, tasks: KanbanTask[]): Promise<void> {
+  async updateBoard(board: KanbanBoard, name: string, description: string, user: User): Promise<void> {
     this.requireFirebase();
-    await updateDoc(doc(this.db!, 'boards', board.id), { tasks, updatedAt: Date.now() });
+    if (!['owner', 'editor'].includes(board.permission)) {
+      throw new Error('Você não tem permissão para editar este quadro.');
+    }
+    await updateDoc(doc(this.db!, 'boards', board.id), {
+      name,
+      description,
+      updatedAt: Date.now(),
+      updatedById: user.uid,
+      updatedByEmail: user.email ?? '',
+    });
+  }
+
+  async saveTasks(board: KanbanBoard, tasks: KanbanTask[], user?: User): Promise<void> {
+    this.requireFirebase();
+    const update: Record<string, unknown> = {
+      tasks,
+      updatedAt: Date.now(),
+    };
+    if (user) {
+      update['updatedById'] = user.uid;
+      update['updatedByEmail'] = user.email ?? '';
+    }
+    await updateDoc(doc(this.db!, 'boards', board.id), update);
+  }
+
+  async deleteBoard(board: KanbanBoard, user: User): Promise<void> {
+    this.requireFirebase();
+    if (board.ownerId !== user.uid || board.permission !== 'owner') {
+      throw new Error('Somente o proprietário pode excluir este quadro.');
+    }
+
+    const batch = writeBatch(this.db!);
+    const boardRef = doc(this.db!, 'boards', board.id);
+    const deletionRef = doc(collection(this.db!, 'boardDeletions'));
+
+    batch.set(deletionRef, {
+      boardId: board.id,
+      requestedById: user.uid,
+      requestedByEmail: user.email ?? '',
+      deletedAt: Date.now(),
+    });
+    batch.delete(boardRef);
+    await batch.commit();
   }
 
   private requireFirebase(): void {
