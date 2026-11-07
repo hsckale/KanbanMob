@@ -160,7 +160,7 @@ describe('HomePage', () => {
     expect(updateSpy).not.toHaveBeenCalled();
   });
 
-  it('should ask for confirmation before deleting a board', async () => {
+  it('should keep the board when the owner cancels deletion', async () => {
     const mockBoard: KanbanBoard = {
       id: 'board-1',
       name: 'Board Test',
@@ -177,14 +177,16 @@ describe('HomePage', () => {
     component.user = { uid: 'user-1', email: 'test@example.com' } as User;
     component.boards = [mockBoard];
     component.selectedBoardId = mockBoard.id;
-    vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
     const deleteSpy = vi.spyOn(kanbanService, 'deleteBoard').mockResolvedValue();
 
     await component.deleteSelectedBoard();
 
-    expect(window.confirm).toHaveBeenCalled();
+    expect(confirmSpy).toHaveBeenCalledWith(expect.stringContaining('Board Test'));
     expect(deleteSpy).not.toHaveBeenCalled();
-    expect(component.selectedBoard).toBe(mockBoard);
+    expect(component.selectedBoard?.id).toBe('board-1');
+    confirmSpy.mockRestore();
+    deleteSpy.mockRestore();
   });
 
   it('should delete the board after confirmation for its owner', async () => {

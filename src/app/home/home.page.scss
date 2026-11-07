@@ -44,6 +44,12 @@ h1, h2, h3, p { margin-top: 0; }
 .board-metadata { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 9px; }
 .board-metadata small { overflow-wrap: anywhere; }
 .edit-board-actions { display: flex; gap: 8px; }
+.board-actions { display: flex; gap: 8px; }
+.secondary { background: #f3f2ff; color: #394554; }
+.delete-board { color: #b53f3f; }
+.invite-form { align-items: end; }
+.invitation-item { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.invitation-item p { margin: 5px 0 0; font-size: 12px; }
 .title-line { gap: 12px; margin-bottom: 7px; }
 .title-line h2 { margin: 0; font-size: 24px; letter-spacing: -.035em; }
 .board-heading p { margin: 0 0 8px; color: #788394; font-size: 13px; }
@@ -81,4 +87,4 @@ h1, h2, h3, p { margin-top: 0; }
 .login-card { width: min(100%,420px); margin: max(4vh,30px) auto; padding: 32px; border: 1px solid #e8eaf0; border-radius: 18px; background: #fff; box-shadow: 0 16px 55px #26334a12; }.login-card > .brand-mark { margin-bottom: 24px; }.login-card h1 { margin: 0 0 8px; font-size: 33px; letter-spacing: -.05em; }.login-card h1 span { color: #6959d5; }.login-copy { margin-bottom: 24px; color: #8992a1; font-size: 13px; line-height: 1.6; }.login-card form { display: grid; gap: 15px; }.login-card input { padding: 12px; }.full { width: 100%; }.text-button { margin-top: 15px; padding: 10px; font-size: 12px; font-weight: 650; }
 
 @media (max-width: 900px) { .layout { grid-template-columns: 1fr; gap: 16px; }.board-sidebar { display: flex; gap: 7px; overflow-x: auto; padding: 10px; }.sidebar-title { display: none; }.board-link { width: auto; min-width: 185px; }.form-grid { grid-template-columns: 1fr; } }
-@media (max-width: 600px) { .page-shell { padding: 18px 15px 36px; }.topbar { margin-bottom: 38px; }.account-email { display: none; }.welcome-row { align-items: flex-start; gap: 14px; flex-direction: column; }.welcome-row .button { width: 100%; }.columns { grid-template-columns: 1fr; gap: 11px; }.kanban-column { min-height: 150px; }.task-composer { flex-wrap: wrap; }.task-composer input { min-height: 42px; flex-basis: 100%; }.task-composer select { flex: 1; }.login-card { padding: 26px 21px; }.board-heading { margin-top: 6px; }.title-line h2 { font-size: 20px; } }
+@media (max-width: 600px) { .page-shell { padding: 18px 15px 36px; }.topbar { margin-bottom: 38px; }.account-email { display: none; }.welcome-row { align-items: flex-start; gap: 14px; flex-direction: column; }.welcome-row .button { width: 100%; }.columns { grid-template-columns: 1fr; gap: 11px; }.kanban-column { min-height: 150px; }.task-composer { flex-wrap: wrap; }.task-composer input { min-height: 42px; flex-basis: 100%; }.task-composer select { flex: 1; }.login-card { padding: 26px 21px; }.board-heading { align-items: flex-start; gap: 12px; flex-direction: column; margin-top: 6px; }.board-actions { width: 100%; flex-direction: column; }.board-heading .button { width: 100%; }.invitation-item { align-items: flex-start; flex-direction: column; }.invitation-item .button { width: 100%; }.title-line h2 { font-size: 20px; } }

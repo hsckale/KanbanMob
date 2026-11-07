@@ -81,7 +81,6 @@ service cloud.firestore {
         && resource.data.inviterId == request.auth.uid
         && get(boardPath(resource.data.boardId)).data.ownerId == request.auth.uid;
     }
-
     match /boardDeletions/{deletionId} {
       allow create: if request.auth != null
         && request.resource.data.keys().hasOnly(['boardId', 'requestedById', 'requestedByEmail', 'deletedAt'])

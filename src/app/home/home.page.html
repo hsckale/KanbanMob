@@ -35,12 +35,18 @@
         <div class="form-grid">
           <label>Nome do quadro<input name="boardName" [(ngModel)]="boardName" maxlength="60" placeholder="Ex.: Lançamento do produto" required /></label>
           <label>Descrição<input name="boardDescription" [(ngModel)]="boardDescription" maxlength="140" placeholder="O que este quadro acompanha?" /></label>
-          <label>Seu nível de acesso<select name="boardPermission" [(ngModel)]="boardPermission"><option value="owner">Proprietário</option><option value="editor">Editor</option><option value="viewer">Visualizador</option></select></label>
         </div>
         <button class="button primary" type="submit" [disabled]="busy">Criar quadro</button>
       </form>
 
       <p class="error-message global-error" *ngIf="errorMessage">{{ errorMessage }}</p>
+      <section class="create-board invitation-list" *ngIf="invitations.length">
+        <div class="form-heading"><div><p class="eyebrow">Acesso ao workspace</p><h2>Convites recebidos</h2></div></div>
+        <article class="invitation-item" *ngFor="let invitation of invitations; trackBy: trackById">
+          <div><strong>{{ invitation.boardName }}</strong><p>{{ invitation.inviterEmail }} convidou você como {{ permissionLabel(invitation.permission) }}.</p></div>
+          <button class="button primary" type="button" [disabled]="busy" (click)="acceptInvitation(invitation)">Aceitar convite</button>
+        </article>
+      </section>
       <div class="layout" *ngIf="boards.length; else emptyBoards">
         <aside class="board-sidebar"><p class="sidebar-title">SEUS QUADROS <span>{{ boards.length }}</span></p>
           <button class="board-link" *ngFor="let board of boards; trackBy: trackById" [class.active]="selectedBoardId === board.id" (click)="selectedBoardId = board.id" type="button">
@@ -61,12 +67,17 @@
                 <small>Alterado por: {{ board.updatedByEmail || 'Não informado' }}</small>
               </div>
             </div>
-            @if (canEdit && !isEditingBoard) {
-              <button class="button secondary" type="button" (click)="startEditingBoard()">Editar quadro</button>
-            }
-            @if (canDeleteBoard) {
-              <button class="button danger" type="button" [disabled]="busy" (click)="deleteSelectedBoard()">Excluir quadro</button>
-            }
+            <div class="board-actions">
+              @if (canEdit && !isEditingBoard) {
+                <button class="button secondary" type="button" (click)="startEditingBoard()">Editar quadro</button>
+              }
+              @if (canInvite) {
+                <button class="button secondary" type="button" (click)="showInviteForm = !showInviteForm">＋ Convidar pessoas</button>
+              }
+              @if (canDeleteBoard) {
+                <button class="button danger" type="button" [disabled]="busy" (click)="deleteSelectedBoard()">Excluir quadro</button>
+              }
+            </div>
           </div>
 
           @if (canEdit && isEditingBoard) {
@@ -81,6 +92,12 @@
               </div>
             </form>
           }
+
+          <form class="create-board form-grid invite-form" *ngIf="showInviteForm && canInvite" (ngSubmit)="inviteMember()">
+            <label>E-mail da pessoa<input type="email" name="inviteEmail" [(ngModel)]="inviteEmail" placeholder="pessoa@exemplo.com" autocomplete="email" required /></label>
+            <label>Permissão<select name="invitePermission" [(ngModel)]="invitePermission"><option value="editor">Editor</option><option value="viewer">Visualizador</option></select></label>
+            <button class="button primary" type="submit" [disabled]="busy || !inviteEmail.trim()">Criar convite</button>
+          </form>
 
           <form class="task-composer" *ngIf="canEdit" (ngSubmit)="addTask()">
             <input name="taskText" [(ngModel)]="taskText" maxlength="80" placeholder="Descreva uma nova tarefa…" required />

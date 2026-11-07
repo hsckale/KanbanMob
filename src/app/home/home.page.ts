@@ -3,7 +3,7 @@ import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { IonContent } from '@ionic/angular';
 import { User } from 'firebase/auth';
-import { KanbanBoard, KanbanService, KanbanTask, TaskStatus, BoardPermission } from '../kanban.service';
+import { BoardInvitation, InvitePermission, KanbanBoard, KanbanService, KanbanTask, TaskStatus, BoardPermission } from '../kanban.service';
 
 @Component({
   selector: 'app-home',
@@ -14,6 +14,7 @@ import { KanbanBoard, KanbanService, KanbanTask, TaskStatus, BoardPermission } f
 export class HomePage implements OnInit, OnDestroy {
   user: User | null = null;
   boards: KanbanBoard[] = [];
+  invitations: BoardInvitation[] = [];
   selectedBoardId = '';
   email = '';
   password = '';
@@ -22,11 +23,13 @@ export class HomePage implements OnInit, OnDestroy {
   boardDescription = '';
   editBoardName = '';
   editBoardDescription = '';
-  boardPermission: BoardPermission = 'owner';
+  inviteEmail = '';
+  invitePermission: InvitePermission = 'editor';
   newTaskStatus: TaskStatus = 'todo';
   isRegistering = false;
   showBoardForm = false;
   isEditingBoard = false;
+  showInviteForm = false;
   busy = false;
   errorMessage = '';
   readonly statuses: { id: TaskStatus; label: string }[] = [
@@ -36,6 +39,7 @@ export class HomePage implements OnInit, OnDestroy {
   ];
   private stopAuth?: () => void;
   private stopBoards?: () => void;
+  private stopInvitations?: () => void;
 
   constructor(
     private readonly kanban: KanbanService,
@@ -49,17 +53,27 @@ export class HomePage implements OnInit, OnDestroy {
     const board = this.selectedBoard;
     return Boolean(board && this.user && board.ownerId === this.user.uid);
   }
+  get canInvite(): boolean { return this.selectedBoard?.permission === 'owner'; }
 
   ngOnInit(): void {
     const subscription = this.kanban.authChanges().subscribe({
       next: (user) => {
         this.user = user;
         this.boards = [];
+        this.invitations = [];
         this.stopBoards?.();
+        this.stopInvitations?.();
         if (user && this.configured) {
           this.stopBoards = this.kanban.watchBoards(user, (boards) => {
             this.boards = boards;
             if (!boards.some((board) => board.id === this.selectedBoardId)) this.selectedBoardId = boards[0]?.id ?? '';
+            this.cdr.markForCheck();
+          }, (error) => {
+            this.showError(error);
+            this.cdr.markForCheck();
+          });
+          this.stopInvitations = this.kanban.watchInvitations(user, (invitations) => {
+            this.invitations = invitations;
             this.cdr.markForCheck();
           }, (error) => {
             this.showError(error);
@@ -76,7 +90,7 @@ export class HomePage implements OnInit, OnDestroy {
     this.stopAuth = () => subscription.unsubscribe();
   }
 
-  ngOnDestroy(): void { this.stopAuth?.(); this.stopBoards?.(); }
+  ngOnDestroy(): void { this.stopAuth?.(); this.stopBoards?.(); this.stopInvitations?.(); }
 
   async authenticate(): Promise<void> {
     await this.perform(async () => {
@@ -91,10 +105,9 @@ export class HomePage implements OnInit, OnDestroy {
   async createBoard(): Promise<void> {
     if (!this.user || !this.boardName.trim()) return;
     await this.perform(async () => {
-      await this.kanban.createBoard(this.user!, this.boardName.trim(), this.boardDescription.trim(), this.boardPermission);
+      await this.kanban.createBoard(this.user!, this.boardName.trim(), this.boardDescription.trim());
       this.boardName = '';
       this.boardDescription = '';
-      this.boardPermission = 'owner';
       this.showBoardForm = false;
     });
   }
@@ -146,6 +159,25 @@ export class HomePage implements OnInit, OnDestroy {
     }
   }
 
+  async inviteMember(): Promise<void> {
+    const board = this.selectedBoard;
+    if (!board || !this.user || !this.canInvite || !this.inviteEmail.trim()) return;
+    await this.perform(async () => {
+      await this.kanban.inviteMember(board, this.user!, this.inviteEmail, this.invitePermission);
+      this.inviteEmail = '';
+      this.invitePermission = 'editor';
+      this.showInviteForm = false;
+    });
+  }
+
+  async acceptInvitation(invitation: BoardInvitation): Promise<void> {
+    if (!this.user) return;
+    await this.perform(async () => {
+      await this.kanban.acceptInvitation(invitation, this.user!);
+      this.selectedBoardId = invitation.boardId;
+    });
+  }
+
   async deleteSelectedBoard(): Promise<void> {
     const board = this.selectedBoard;
     const user = this.user;
@@ -162,6 +194,9 @@ export class HomePage implements OnInit, OnDestroy {
       this.boards = this.boards.filter((item) => item.id !== board.id);
       this.selectedBoardId = this.boards[0]?.id ?? '';
       this.isEditingBoard = false;
+      this.showInviteForm = false;
+      this.inviteEmail = '';
+      this.taskText = '';
     } catch (error) {
       this.showError(error);
     } finally {
@@ -265,7 +300,8 @@ export class HomePage implements OnInit, OnDestroy {
       'auth/email-already-in-use': 'Este e-mail já possui uma conta.',
       'auth/weak-password': 'A senha deve conter pelo menos 6 caracteres.',
       'auth/invalid-email': 'Informe um e-mail válido.',
-      'permission-denied': 'Sem permissão para acessar estes dados.'
+      'permission-denied': 'Sem permissão para acessar estes dados.',
+      'already-exists': 'Esta pessoa já tem acesso ao quadro.'
     };
     this.errorMessage = messages[code ?? ''] ?? (error instanceof Error ? error.message : 'Não foi possível concluir a operação.');
   }
