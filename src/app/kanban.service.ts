@@ -146,7 +146,7 @@ export class KanbanService {
 
   async deleteBoard(board: KanbanBoard, user: User): Promise<void> {
     this.requireFirebase();
-    if (board.ownerId !== user.uid || board.permission !== 'owner') {
+    if (board.ownerId !== user.uid) {
       throw new Error('Somente o proprietário pode excluir este quadro.');
     }
 

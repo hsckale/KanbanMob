@@ -214,6 +214,32 @@ describe('HomePage', () => {
     expect(component.selectedBoardId).toBe('');
   });
 
+  it('should allow the owner to delete a board even if the stored permission is not owner', async () => {
+    const mockBoard: KanbanBoard = {
+      id: 'board-1',
+      name: 'Board Test',
+      description: '',
+      ownerId: 'user-1',
+      ownerEmail: 'test@example.com',
+      memberIds: ['user-1'],
+      permission: 'editor',
+      tasks: [],
+      updatedAt: Date.now(),
+      updatedById: '',
+      updatedByEmail: ''
+    };
+    component.user = { uid: 'user-1', email: 'test@example.com' } as User;
+    component.boards = [mockBoard];
+    component.selectedBoardId = mockBoard.id;
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const deleteSpy = vi.spyOn(kanbanService, 'deleteBoard').mockResolvedValue();
+
+    await component.deleteSelectedBoard();
+
+    expect(deleteSpy).toHaveBeenCalledWith(mockBoard, component.user);
+    expect(component.boards).toHaveLength(0);
+  });
+
   it('should prevent editors from deleting a board', async () => {
     const mockBoard: KanbanBoard = {
       id: 'board-1',

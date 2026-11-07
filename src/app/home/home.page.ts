@@ -47,7 +47,7 @@ export class HomePage implements OnInit, OnDestroy {
   get canEdit(): boolean { return ['owner', 'editor'].includes(this.selectedBoard?.permission ?? ''); }
   get canDeleteBoard(): boolean {
     const board = this.selectedBoard;
-    return Boolean(board && this.user && board.permission === 'owner' && board.ownerId === this.user.uid);
+    return Boolean(board && this.user && board.ownerId === this.user.uid);
   }
 
   ngOnInit(): void {
