@@ -20,10 +20,13 @@ export class HomePage implements OnInit, OnDestroy {
   taskText = '';
   boardName = '';
   boardDescription = '';
+  editBoardName = '';
+  editBoardDescription = '';
   boardPermission: BoardPermission = 'owner';
   newTaskStatus: TaskStatus = 'todo';
   isRegistering = false;
   showBoardForm = false;
+  isEditingBoard = false;
   busy = false;
   errorMessage = '';
   readonly statuses: { id: TaskStatus; label: string }[] = [
@@ -42,6 +45,10 @@ export class HomePage implements OnInit, OnDestroy {
   get configured(): boolean { return this.kanban.configured; }
   get selectedBoard(): KanbanBoard | undefined { return this.boards.find((board) => board.id === this.selectedBoardId); }
   get canEdit(): boolean { return ['owner', 'editor'].includes(this.selectedBoard?.permission ?? ''); }
+  get canDeleteBoard(): boolean {
+    const board = this.selectedBoard;
+    return Boolean(board && this.user && board.ownerId === this.user.uid);
+  }
 
   ngOnInit(): void {
     const subscription = this.kanban.authChanges().subscribe({
@@ -92,8 +99,80 @@ export class HomePage implements OnInit, OnDestroy {
     });
   }
 
+  startEditingBoard(): void {
+    const board = this.selectedBoard;
+    if (!board || !this.canEdit) return;
+    this.editBoardName = board.name;
+    this.editBoardDescription = board.description;
+    this.isEditingBoard = true;
+  }
+
+  cancelEditingBoard(): void {
+    this.isEditingBoard = false;
+    this.editBoardName = '';
+    this.editBoardDescription = '';
+  }
+
+  async updateBoard(): Promise<void> {
+    const board = this.selectedBoard;
+    const user = this.user;
+    const name = this.editBoardName.trim();
+    const description = this.editBoardDescription.trim();
+    if (!board || !user || !this.canEdit || !name) return;
+
+    const previousBoard = { ...board };
+    const updatedAt = Date.now();
+    board.name = name;
+    board.description = description;
+    board.updatedAt = updatedAt;
+    board.updatedById = user.uid;
+    board.updatedByEmail = user.email ?? '';
+    this.isEditingBoard = false;
+    this.errorMessage = '';
+    this.busy = true;
+    this.cdr.markForCheck();
+
+    try {
+      await this.kanban.updateBoard(board, name, description, user);
+      this.editBoardName = '';
+      this.editBoardDescription = '';
+    } catch (error) {
+      Object.assign(board, previousBoard);
+      this.isEditingBoard = true;
+      this.showError(error);
+    } finally {
+      this.busy = false;
+      this.cdr.markForCheck();
+    }
+  }
+
+  async deleteSelectedBoard(): Promise<void> {
+    const board = this.selectedBoard;
+    const user = this.user;
+    if (!board || !user || !this.canDeleteBoard || this.busy) return;
+
+    const confirmed = window.confirm(`Excluir permanentemente o quadro "${board.name}"? Esta ação não pode ser desfeita.`);
+    if (!confirmed) return;
+
+    this.busy = true;
+    this.errorMessage = '';
+    this.cdr.markForCheck();
+    try {
+      await this.kanban.deleteBoard(board, user);
+      this.boards = this.boards.filter((item) => item.id !== board.id);
+      this.selectedBoardId = this.boards[0]?.id ?? '';
+      this.isEditingBoard = false;
+    } catch (error) {
+      this.showError(error);
+    } finally {
+      this.busy = false;
+      this.cdr.markForCheck();
+    }
+  }
+
   async addTask(): Promise<void> {
     const board = this.selectedBoard;
+    const user = this.user;
     if (!board || !this.canEdit || !this.taskText.trim()) return;
     const previousTasks = [...board.tasks];
     const text = this.taskText.trim();
@@ -105,7 +184,7 @@ export class HomePage implements OnInit, OnDestroy {
     this.cdr.markForCheck();
 
     try {
-      await this.kanban.saveTasks(board, updatedTasks);
+      await this.kanban.saveTasks(board, updatedTasks, user ?? undefined);
     } catch (error) {
       board.tasks = previousTasks;
       this.taskText = text;
@@ -116,6 +195,7 @@ export class HomePage implements OnInit, OnDestroy {
 
   async moveTask(task: KanbanTask, status: TaskStatus): Promise<void> {
     const board = this.selectedBoard;
+    const user = this.user;
     if (!board || !this.canEdit || task.status === status) return;
     const previousTasks = [...board.tasks];
     const updatedTasks = board.tasks.map((item) => (item.id === task.id ? { ...item, status } : item));
@@ -124,7 +204,7 @@ export class HomePage implements OnInit, OnDestroy {
     this.cdr.markForCheck();
 
     try {
-      await this.kanban.saveTasks(board, updatedTasks);
+      await this.kanban.saveTasks(board, updatedTasks, user ?? undefined);
     } catch (error) {
       board.tasks = previousTasks;
       this.showError(error);
@@ -134,6 +214,7 @@ export class HomePage implements OnInit, OnDestroy {
 
   async deleteTask(task: KanbanTask): Promise<void> {
     const board = this.selectedBoard;
+    const user = this.user;
     if (!board || !this.canEdit) return;
     const previousTasks = [...board.tasks];
     const updatedTasks = board.tasks.filter((item) => item.id !== task.id);
@@ -142,7 +223,7 @@ export class HomePage implements OnInit, OnDestroy {
     this.cdr.markForCheck();
 
     try {
-      await this.kanban.saveTasks(board, updatedTasks);
+      await this.kanban.saveTasks(board, updatedTasks, user ?? undefined);
     } catch (error) {
       board.tasks = previousTasks;
       this.showError(error);
