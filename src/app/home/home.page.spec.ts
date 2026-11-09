@@ -52,6 +52,79 @@ describe('HomePage', () => {
     expect(saveSpy).toHaveBeenCalled();
   });
 
+  it('should update board details for a member with edit permission', async () => {
+    const mockBoard: KanbanBoard = {
+      id: 'board-1',
+      name: 'Board Test',
+      description: 'Descrição antiga',
+      ownerId: 'owner-1',
+      ownerEmail: 'owner@example.com',
+      memberIds: ['owner-1', 'user-1'],
+      permission: 'editor',
+      tasks: [],
+      updatedAt: 1
+    };
+    const user = { uid: 'user-1', email: 'editor@example.com' } as User;
+    component.user = user;
+    component.boards = [mockBoard];
+    component.selectedBoardId = mockBoard.id;
+    component.editBoardName = '  Novo nome  ';
+    component.editBoardDescription = '  Nova descrição  ';
+    const updateSpy = vi.spyOn(kanbanService, 'updateBoardDetails').mockResolvedValue();
+
+    await component.saveBoardDetails();
+
+    expect(updateSpy).toHaveBeenCalledWith(mockBoard, user, 'Novo nome', 'Nova descrição');
+    expect(component.selectedBoard?.name).toBe('Novo nome');
+    expect(component.selectedBoard?.description).toBe('Nova descrição');
+    expect(component.showBoardEditForm).toBe(false);
+  });
+
+  it('should not update board details for a viewer', async () => {
+    component.user = { uid: 'user-1', email: 'viewer@example.com' } as User;
+    component.boards = [{
+      id: 'board-1',
+      name: 'Board Test',
+      description: '',
+      ownerId: 'owner-1',
+      ownerEmail: 'owner@example.com',
+      memberIds: ['owner-1', 'user-1'],
+      permission: 'viewer',
+      tasks: [],
+      updatedAt: 1
+    }];
+    component.selectedBoardId = 'board-1';
+    component.editBoardName = 'Nome alterado';
+    const updateSpy = vi.spyOn(kanbanService, 'updateBoardDetails').mockResolvedValue();
+
+    await component.saveBoardDetails();
+
+    expect(updateSpy).not.toHaveBeenCalled();
+    expect(component.selectedBoard?.name).toBe('Board Test');
+  });
+
+  it('should display who last changed the board details and when', () => {
+    component.user = { uid: 'user-1', email: 'editor@example.com' } as User;
+    component.boards = [{
+      id: 'board-1',
+      name: 'Board Test',
+      description: 'Descrição do quadro',
+      ownerId: 'owner-1',
+      ownerEmail: 'owner@example.com',
+      memberIds: ['owner-1', 'user-1'],
+      permission: 'editor',
+      tasks: [],
+      updatedAt: 1,
+      updatedByEmail: 'editor@example.com',
+      detailsUpdatedAt: new Date(2026, 10, 7, 14, 30).getTime()
+    }];
+    component.selectedBoardId = 'board-1';
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Última alteração das informações:');
+    expect(fixture.nativeElement.textContent).toContain('editor@example.com');
+  });
+
   it('should optimistically move a task to a different status', async () => {
     const mockBoard: KanbanBoard = {
       id: 'board-1',

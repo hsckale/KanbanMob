@@ -61,37 +61,25 @@
               <div class="title-line"><h2>{{ board.name }}</h2><span class="permission-chip" [class.viewer]="board.permission === 'viewer'">{{ permissionLabel(board.permission) }}</span></div>
               <p>{{ board.description || 'Seu espaço para planejar e acompanhar o trabalho.' }}</p>
               <small>Proprietário: {{ board.ownerEmail }}</small>
-              <div class="board-metadata">
-                <small>Identificador: {{ board.id }}</small>
-                <small>Última alteração: {{ board.updatedAt ? (board.updatedAt | date:'dd/MM/yyyy HH:mm') : 'Não informada' }}</small>
-                <small>Alterado por: {{ board.updatedByEmail || 'Não informado' }}</small>
-              </div>
+              <small class="edit-audit" *ngIf="board.updatedByEmail && board.detailsUpdatedAt">Última alteração das informações: {{ board.updatedByEmail }} · {{ board.detailsUpdatedAt | date:'dd/MM/yyyy HH:mm' }}</small>
             </div>
             <div class="board-actions">
-              @if (canEdit && !isEditingBoard) {
-                <button class="button secondary" type="button" (click)="startEditingBoard()">Editar quadro</button>
-              }
-              @if (canInvite) {
+              <button class="button secondary" *ngIf="canEdit" type="button" [disabled]="busy" (click)="startBoardEdit()">Editar</button>
+              <ng-container *ngIf="canInvite">
                 <button class="button secondary" type="button" (click)="showInviteForm = !showInviteForm">＋ Convidar pessoas</button>
-              }
-              @if (canDeleteBoard) {
-                <button class="button danger" type="button" [disabled]="busy" (click)="deleteSelectedBoard()">Excluir quadro</button>
-              }
+              </ng-container>
+              <button class="button secondary delete-board" *ngIf="canDeleteBoard" type="button" [disabled]="busy" (click)="deleteSelectedBoard()">Excluir quadro</button>
             </div>
           </div>
 
-          @if (canEdit && isEditingBoard) {
-            <form class="create-board edit-board-form" (ngSubmit)="updateBoard()">
-              <div class="form-grid">
-                <label>Nome do quadro<input name="editBoardName" [(ngModel)]="editBoardName" maxlength="60" required /></label>
-                <label>Descrição<input name="editBoardDescription" [(ngModel)]="editBoardDescription" maxlength="140" /></label>
-              </div>
-              <div class="edit-board-actions">
-                <button class="button primary" type="submit" [disabled]="busy || !editBoardName.trim()">Salvar alterações</button>
-                <button class="button secondary" type="button" [disabled]="busy" (click)="cancelEditingBoard()">Cancelar</button>
-              </div>
-            </form>
-          }
+          <form class="create-board board-edit-form" *ngIf="showBoardEditForm && canEdit" (ngSubmit)="saveBoardDetails()">
+            <div class="form-heading"><div><p class="eyebrow">Configurações do quadro</p><h2>Editar informações</h2></div><button type="button" class="icon-button" aria-label="Cancelar edição" [disabled]="busy" (click)="showBoardEditForm = false">✕</button></div>
+            <div class="form-grid">
+              <label>Nome do quadro<input name="editBoardName" [(ngModel)]="editBoardName" maxlength="60" required /></label>
+              <label>Descrição<textarea name="editBoardDescription" [(ngModel)]="editBoardDescription" maxlength="140" rows="3"></textarea></label>
+            </div>
+            <div class="board-edit-actions"><button class="button primary" type="submit" [disabled]="busy || !editBoardName.trim()">Salvar alterações</button><button class="button secondary" type="button" [disabled]="busy" (click)="showBoardEditForm = false">Cancelar</button></div>
+          </form>
 
           <form class="create-board form-grid invite-form" *ngIf="showInviteForm && canInvite" (ngSubmit)="inviteMember()">
             <label>E-mail da pessoa<input type="email" name="inviteEmail" [(ngModel)]="inviteEmail" placeholder="pessoa@exemplo.com" autocomplete="email" required /></label>

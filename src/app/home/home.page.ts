@@ -29,6 +29,7 @@ export class HomePage implements OnInit, OnDestroy {
   isRegistering = false;
   showBoardForm = false;
   isEditingBoard = false;
+  showBoardEditForm = false;
   showInviteForm = false;
   busy = false;
   errorMessage = '';
@@ -167,6 +168,41 @@ export class HomePage implements OnInit, OnDestroy {
       this.inviteEmail = '';
       this.invitePermission = 'editor';
       this.showInviteForm = false;
+    });
+  }
+
+  startBoardEdit(): void {
+    const board = this.selectedBoard;
+    if (!board || !this.canEdit) return;
+    this.editBoardName = board.name;
+    this.editBoardDescription = board.description;
+    this.showBoardEditForm = true;
+  }
+
+  async saveBoardDetails(): Promise<void> {
+    const board = this.selectedBoard;
+    const user = this.user;
+    const name = this.editBoardName.trim();
+    const description = this.editBoardDescription.trim();
+    if (!board || !user || !this.canEdit || !name) return;
+
+    const previous = { name: board.name, description: board.description, updatedAt: board.updatedAt };
+    board.name = name;
+    board.description = description;
+    board.updatedAt = Date.now();
+    this.showBoardEditForm = false;
+    this.cdr.markForCheck();
+
+    await this.perform(async () => {
+      try {
+        await this.kanban.updateBoardDetails(board, user, name, description);
+      } catch (error) {
+        board.name = previous.name;
+        board.description = previous.description;
+        board.updatedAt = previous.updatedAt;
+        this.showBoardEditForm = true;
+        throw error;
+      }
     });
   }
 

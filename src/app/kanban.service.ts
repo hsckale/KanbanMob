@@ -24,8 +24,9 @@ export interface KanbanBoard {
   permission: BoardPermission;
   tasks: KanbanTask[];
   updatedAt: number;
-  updatedById: string;
-  updatedByEmail: string;
+  updatedById?: string;
+  updatedByEmail?: string;
+  detailsUpdatedAt?: number;
 }
 
 export interface BoardInvitation {
@@ -97,6 +98,7 @@ export class KanbanService {
               updatedAt: Number(data['updatedAt'] ?? 0),
               updatedById: String(data['updatedById'] ?? ''),
               updatedByEmail: String(data['updatedByEmail'] ?? ''),
+              detailsUpdatedAt: Number(data['detailsUpdatedAt'] ?? (data['updatedByEmail'] ? data['updatedAt'] : 0)),
             };
           })
           .filter((board) => board.permission);
@@ -251,6 +253,22 @@ export class KanbanService {
       update['updatedByEmail'] = user.email ?? '';
     }
     await updateDoc(doc(this.db!, 'boards', board.id), update);
+  }
+
+  async updateBoardDetails(board: KanbanBoard, user: User, name: string, description: string): Promise<void> {
+    this.requireFirebase();
+    if (!['owner', 'editor'].includes(board.permission)) {
+      throw new Error('Você não tem permissão para editar este quadro.');
+    }
+    const auditAt = Math.max(Date.now(), board.updatedAt + 1);
+    await updateDoc(doc(this.db!, 'boards', board.id), {
+      name,
+      description,
+      updatedBy: user.uid,
+      updatedByEmail: user.email?.trim().toLowerCase() ?? '',
+      detailsUpdatedAt: auditAt,
+      updatedAt: auditAt,
+    });
   }
 
   private requireFirebase(): void {

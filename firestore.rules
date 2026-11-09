@@ -43,9 +43,22 @@ service cloud.firestore {
         && request.resource.data.memberIds == [request.auth.uid];
       allow read: if isMember();
       allow update: if (canEdit()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'description', 'tasks', 'updatedAt', 'updatedById', 'updatedBy', 'updatedByEmail', 'detailsUpdatedAt'])
           && request.resource.data.ownerId == resource.data.ownerId
           && request.resource.data.members == resource.data.members
-          && request.resource.data.memberIds == resource.data.memberIds)
+          && request.resource.data.memberIds == resource.data.memberIds
+          && request.resource.data.updatedAt > resource.data.updatedAt
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['updatedById'])
+            || request.resource.data.updatedById == request.auth.uid)
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['updatedBy'])
+            || request.resource.data.updatedBy == request.auth.uid)
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['updatedByEmail'])
+            || request.resource.data.updatedByEmail == request.auth.token.email.lower())
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['name', 'description'])
+            || (request.resource.data.updatedByEmail == request.auth.token.email.lower()
+              && (request.resource.data.updatedById == request.auth.uid || request.resource.data.updatedBy == request.auth.uid)))
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['detailsUpdatedAt'])
+            || request.resource.data.detailsUpdatedAt == request.resource.data.updatedAt))
         || acceptsInvite();
       allow delete: if signedIn() && resource.data.ownerId == request.auth.uid;
     }
