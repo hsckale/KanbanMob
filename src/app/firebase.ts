@@ -11,6 +11,6 @@ export const firebaseAuth = app ? getAuth(app) : null;
 export const firebaseDb = app ? getFirestore(app) : null;
 
 if (environment.useFirebaseEmulators && firebaseAuth && firebaseDb) {
-  connectAuthEmulator(firebaseAuth, 'http://localhost:9099');
+  connectAuthEmulator(firebaseAuth, 'http://localhost:9099', { disableWarnings: true });
   connectFirestoreEmulator(firebaseDb, 'localhost', 8080);
 }
