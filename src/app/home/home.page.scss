@@ -40,7 +40,17 @@ h1, h2, h3, p { margin-top: 0; }
 .board-link-copy small { margin-top: 4px; color: #9aa1ae; font-size: 10px; }
 .permission-chip { display: inline-block; padding: 5px 8px; border-radius: 99px; background: #eef8f2; color: #34865c; font-size: 9px; font-weight: 700; white-space: nowrap; }
 .permission-chip.viewer { background: #eff4ff; color: #5273b8; }
-.board-heading { display: flex; justify-content: space-between; margin: 4px 0 22px; }
+.board-heading { display: flex; justify-content: space-between; gap: 16px; margin: 4px 0 22px; }
+.board-actions { display: flex; flex: 0 0 auto; gap: 8px; }
+.board-action-button { display: grid; width: 40px; height: 40px; place-items: center; border: 1px solid #e6e8ee; border-radius: 10px; background: white; cursor: pointer; transition: background .15s, border-color .15s, color .15s, transform .15s; }
+.board-action-button svg { width: 19px; height: 19px; }
+.board-action-button:hover:not(:disabled) { transform: translateY(-1px); }
+.board-action-button:focus-visible { outline: 3px solid #7565dd55; outline-offset: 2px; }
+.board-action-button:disabled { cursor: not-allowed; opacity: .55; }
+.edit-board-button { color: #6252cf; }
+.edit-board-button:hover:not(:disabled) { border-color: #d7d1ff; background: #f3f2ff; }
+.delete-board-button { color: #c14646; }
+.delete-board-button:hover:not(:disabled) { border-color: #f0caca; background: #fff3f3; }
 .board-metadata { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 9px; }
 .board-metadata small { overflow-wrap: anywhere; }
 .edit-board-actions { display: flex; gap: 8px; }
